@@ -1,0 +1,48 @@
+name: actool
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      hana_ui_ref:
+        description: hana-ui 태그(hanana-ios Package.resolved와 같게)
+        default: v0.6.5
+        required: true
+jobs:
+  actool:
+    runs-on: macos-15
+    timeout-minutes: 20
+    env:
+      HANA_UI_REF: ${{ github.event.inputs.hana_ui_ref || 'v0.6.5' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: dokdo2013/hana-ui
+          ref: ${{ env.HANA_UI_REF }}
+          path: hana-ui
+          sparse-checkout: packages/ui-apple/Sources
+      - name: compile
+        run: |
+          set -euo pipefail
+          compile() {
+            local src="$1" out="$2"; shift 2
+            mkdir -p "$out"
+            xcrun actool "$src" --compile "$out" \
+              --platform iphoneos --minimum-deployment-target 17.0 \
+              --target-device iphone --target-device ipad \
+              --output-partial-info-plist "$out/assetcatalog_generated_info.plist" \
+              --output-format human-readable-text --errors --warnings "$@"
+            test -s "$out/Assets.car"
+          }
+          compile AssetCatalog/Assets.xcassets out/app --app-icon AppIcon
+          compile hana-ui/packages/ui-apple/Sources/HanaUIIcons/Resources/UIIcons.xcassets out/HanaUI_HanaUIIcons.bundle
+          compile hana-ui/packages/ui-apple/Sources/HanaUIBrandIcons/Resources/BrandIcons.xcassets out/HanaUI_HanaUIBrandIcons.bundle
+          rm -f out/HanaUI_*/assetcatalog_generated_info.plist
+          xcodebuild -version > out/xcode-version.txt
+          (cd hana-ui && echo "$HANA_UI_REF $(git rev-parse HEAD)") > out/hana-ui-ref.txt
+          find out -type f -exec ls -l {} \;
+      - uses: actions/upload-artifact@v4
+        with:
+          name: assets-car
+          path: out/
