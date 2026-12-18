@@ -9,9 +9,18 @@ on:
         default: v0.6.5
         required: true
 jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo hosted-runner-ok
   actool:
-    # macos-15(arm64)는 대기열에서 잡히지 않아(2026-12-18 run 50269910978) hana-ui CI가 쓰는 macos-26을 쓴다.
-    runs-on: macos-26
+    # macos-15·macos-26(arm64)이 대기열에서 잡히지 않아(2026-12-18 run 50269910978·50272530480) 여러 러너에 동시에 건다.
+    # 먼저 성공한 것의 아티팩트를 쓴다(이름에 러너 표시).
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-14, macos-15-intel, macos-13, macos-latest]
     timeout-minutes: 20
     env:
       HANA_UI_REF: ${{ github.event.inputs.hana_ui_ref || 'v0.6.5' }}
@@ -45,5 +54,5 @@ jobs:
           find out -type f -exec ls -l {} \;
       - uses: actions/upload-artifact@v4
         with:
-          name: assets-car
+          name: assets-car-${{ matrix.os }}
           path: out/
