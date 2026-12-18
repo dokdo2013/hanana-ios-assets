@@ -10,7 +10,8 @@ on:
         required: true
 jobs:
   actool:
-    runs-on: macos-15
+    # macos-15(arm64)는 대기열에서 잡히지 않아(2026-12-18 run 50269910978) hana-ui CI가 쓰는 macos-26을 쓴다.
+    runs-on: macos-26
     timeout-minutes: 20
     env:
       HANA_UI_REF: ${{ github.event.inputs.hana_ui_ref || 'v0.6.5' }}
